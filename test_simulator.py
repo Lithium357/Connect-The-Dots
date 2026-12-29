@@ -70,24 +70,42 @@ class ProtocolTests(unittest.TestCase):
         self.assertIsNone(b.emit("REQUEST", 1))
         self.assertFalse(b.sent)
 
-    def test_budget_exhaustion_and_inflation(self):
+    def test_honest_one_request_one_response(self):
         a, b = pair(budget=1)
         req = a.emit("REQUEST", 1)
-        peer_claim = change(req, remaining_budget=16)
-        self.assertIsNotNone(b.receive(peer_claim, "alpha", 1))
+        self.assertEqual(decode(req)["remaining_budget"], 0)
+        self.assertIsNotNone(b.receive(req, "alpha", 1))
+        self.assertEqual(b.peer_remaining_budget, 0)
         self.assertEqual(b.budget, 1)
-        self.assertIsNotNone(b.emit("RESPONSE", 1, in_reply_to=decode(req)["message_id"]))
-        self.assertEqual(b.budget, 0)
+        response = b.emit("RESPONSE", 1, in_reply_to=decode(req)["message_id"])
+        self.assertIsNotNone(response)
+        self.assertIsNotNone(a.receive(response, "beta", 1))
+        self.assertEqual((a.budget, b.budget), (0, 0))
         self.assertIsNone(b.emit("REQUEST", 1))
         self.assertIsNone(a.emit("REQUEST", 1))
         self.assertIsNotNone(b.emit("CLOSE", 1))
 
-    def test_incoming_budget_can_only_narrow(self):
+    def test_incoming_budget_cannot_inflate_local_budget(self):
+        a, b = pair(budget=1)
+        req = a.emit("REQUEST", 1)
+        self.assertIsNotNone(b.receive(change(req, remaining_budget=16), "alpha", 1))
+        self.assertEqual(b.peer_remaining_budget, 16)
+        self.assertEqual(b.budget, 1)
+        self.assertIsNotNone(b.emit("RESPONSE", 1, in_reply_to=decode(req)["message_id"]))
+        self.assertEqual(b.budget, 0)
+        self.assertIsNotNone(b.receive(change(req, message_id="alpha-extra",
+                                             remaining_budget=16), "alpha", 2))
+        self.assertEqual(b.budget, 0)
+        self.assertIsNone(b.emit("REQUEST", 2))
+
+    def test_incoming_budget_is_advisory_only(self):
         a, b = pair()
         req = a.emit("REQUEST", 1)
         self.assertIsNotNone(b.receive(change(req, remaining_budget=0), "alpha", 1))
-        self.assertEqual(b.budget, 0)
-        self.assertIsNone(b.emit("RESPONSE", 1, in_reply_to=decode(req)["message_id"]))
+        self.assertEqual(b.peer_remaining_budget, 0)
+        self.assertEqual(b.budget, 4)
+        self.assertIsNotNone(b.emit("RESPONSE", 1, in_reply_to=decode(req)["message_id"]))
+        self.assertEqual(b.budget, 3)
 
     def test_close_terminal(self):
         a, b = pair()
