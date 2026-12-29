@@ -53,11 +53,11 @@ Deadline / stop: Friday 17:00; stop earlier if either owner cancels.
 | Objective observation | A: ordinary thread | B: email summary | C: structured card |
 |---|---:|---:|---:|
 | Answerable rubric questions (out of six) | 6 | 6 | 6 |
-| Messages needed to access all task facts | 2 | 1 | 1 |
+| Messages needed to access all task facts | 3 | 1 | 1 |
 | Messages in transcript | 3 | 1 | 1 |
 | Explicitly unresolved approvals | 1 | 1 | 1 |
 
-The thread's first two messages establish scope and division of work; the last supplies the result and status. Messages two and three together contain the full answer key. The ordinary email summary and the structured card each consolidate the same information in one place. There is no advantage for the structured card on these static measurements over a well-written email summary.
+The thread's first two messages establish scope and division of work; the last supplies the result and status. The full answer key requires all three messages: the first defines the purpose and purchasing constraint, the second supplies work allocation and the last provides the result. The ordinary email summary and the structured card each consolidate the same information in one place. There is no advantage for the structured card on these static measurements over a well-written email summary.
 
 This is a manually checked content comparison, not a human-subject usability study or a benchmark of other software. We have not measured time, cognitive load, actual human intervention, reliability, or delivery latency. JSON may be convenient for a local parser but does not inherently improve the human experience.
 
