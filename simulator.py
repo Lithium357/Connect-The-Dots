@@ -5,6 +5,7 @@ Every outbound message is an explicit call by the test harness.
 Run the tests: python -m unittest -v
 """
 from dataclasses import dataclass, field
+from typing import Optional
 import json
 import re
 
@@ -76,6 +77,7 @@ class Session:
     budget: int
     owner_approved: bool
     state: str = field(default="OPEN", init=False)
+    peer_remaining_budget: Optional[int] = field(default=None, init=False)
     _sequence: int = field(default=0, init=False)
     seen: set = field(default_factory=set, init=False)
     sent: dict = field(default_factory=dict, init=False)
@@ -159,8 +161,9 @@ class Session:
         if kind == "ACK" and (self.sent.get(ref) not in {"REQUEST", "RESPONSE"}
                               or ref in self.acked_local):
             return None
-        # Accepted data may narrow, but never enlarge, the local allowance.
-        self.budget = min(self.budget, packet["remaining_budget"])
+        # The peer reports its own allowance, not ours. Never mutate local
+        # send permission as a side effect of receiving a peer packet.
+        self.peer_remaining_budget = packet["remaining_budget"]
         self.seen.add(mid)
         if kind in {"REQUEST", "RESPONSE"}:
             self.seen_application.add(mid)
