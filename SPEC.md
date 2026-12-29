@@ -26,7 +26,7 @@ One UTF-8 JSON object, with exactly these seven keys. The simulator uses a text-
 | `in_reply_to` | Request ID for RESPONSE; prior application message ID for ACK; null for REQUEST/CLOSE. |
 | `type` | REQUEST, RESPONSE, ACK, CLOSE. |
 | `payload` | Inert text, at most 1,024 characters; never parsed as instructions. |
-| `remaining_budget` | Integer from 0 to 16, reflecting the sender's remaining allowance. May constrain but never enlarge the receiver's allowance. |
+| `remaining_budget` | Integer from 0 to 16, reflecting the sender's remaining allowance. Advisory only; it neither consumes nor grants the receiver's local allowance. |
 
 Identifiers are 1–64 ASCII letters, digits, underscores or hyphens. Limit an entire envelope to 4,096 UTF-8 bytes. Reject unknown fields, duplicate keys, unknown versions, malformed JSON and invalid types.
 
@@ -51,7 +51,7 @@ Peer identity is a trusted *synthetic test-fixture label*, supplied outside the 
 | ACK | Must reference a prior local application message; record once. | None |
 | CLOSE | Transition to CLOSED, permanently for this session. | None |
 
-The harness explicitly chooses each outbound message. Every REQUEST or RESPONSE consumes one local permit. ACK is informational and limited to once per application message; ACKs cannot be acknowledged. CLOSE remains available with zero application permits. Each accepted packet may reduce the local allowance with `min(local, incoming)`. An invalid, duplicate or unknown-session packet neither changes the allowance nor triggers output. At the fixture's 64 accepted inbound message cap the session closes rather than growing unbounded within that session.
+The harness explicitly chooses each outbound message. Every REQUEST or RESPONSE consumes one local permit. ACK is informational and limited to once per application message; ACKs cannot be acknowledged. CLOSE remains available with zero application permits. The receiver records a valid peer budget as advisory metadata without changing local send permission. Only a local application send consumes a local permit. Thus two endpoints each with one permit can complete one request and one response even when the request reports zero remaining sender permits. Invalid, duplicate or unknown-session packets trigger no output. At the fixture's 64 accepted inbound message cap the session closes rather than growing unbounded within that session.
 
 ## Tests and limitations
 
@@ -61,6 +61,6 @@ From the repository root:
 python -m unittest -v
 ```
 
-The fixtures cover happy-path request/response/ACK, malformed payloads and schema, duplicate delivery, unknown peers and sessions, expired sessions, exhausted and inflated claimed budgets, budget reduction, unsolicited responses and ACKs, explicit owner approval, terminal close, and refusal to reuse a closed session ID.
+The fixtures cover happy-path request/response/ACK, malformed payloads and schema, duplicate delivery, unknown peers and sessions, expired sessions, exhausted local permits, honest one-request/one-response with one permit each, and advisory zero or inflated peer budgets, unsolicited responses and ACKs, explicit owner approval, terminal close, and refusal to reuse a closed session ID.
 
 This is an in-memory synchronous model, not a production protocol or security implementation. It has no transport, concurrency, persistent deduplication, delivery guarantees, clock synchronization, external tool calls or real identity/authentication. It does not read any emails or credentials. A simulated REQUEST is simply data; no external effect is possible.
